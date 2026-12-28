@@ -15,10 +15,10 @@ function Icon({ name, className = 'size-[18px]' }: { name: IconName; className?:
   return <svg className={`shrink-0 ${className}`} aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d={paths[name]} /></svg>
 }
 
-const secondary = 'inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-lg border border-[#556175] bg-surface px-3.5 text-sm font-semibold text-ink hover:bg-[#2a3749] disabled:cursor-not-allowed disabled:opacity-50'
-const primary = 'inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-lg bg-brand px-4 text-sm font-bold text-black shadow-[0_2px_10px_#6366f12b] hover:bg-[#818cf8]'
-const field = 'w-full rounded-lg border border-[#556175] bg-surface px-3.5 py-3 text-sm text-ink placeholder:text-muted'
-const panels = 'min-w-0 rounded-xl border border-line bg-panel'
+const secondary = 'inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-lg border border-control bg-panel px-3.5 text-sm font-semibold text-ink hover:bg-surface-hover disabled:cursor-not-allowed disabled:opacity-50'
+const primary = 'inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-lg bg-brand px-4 text-sm font-bold text-white shadow-[0_2px_8px_#4f46e526] hover:bg-brand-hover'
+const field = 'w-full rounded-lg border border-control bg-surface px-3.5 py-3 text-sm text-ink placeholder:text-muted'
+const panels = 'min-w-0 rounded-xl border border-line bg-panel shadow-[0_4px_16px_#182b570a]'
 const tabs = [
   ['Audit', 'audit'], ['Editable Brief', 'brief'], ['Checklist', 'list'], ['Client Questions', 'question'],
 ] as const
@@ -45,7 +45,7 @@ function HighlightedSource({ source, result }: { source: string; result: Result 
     if (range.start < end) return null
     const preceding = source.slice(end, range.start)
     end = range.end
-    return <Fragment key={range.start}>{preceding}<mark className={`rounded-sm px-[3px] py-[2px] font-medium [box-decoration-break:clone] ${range.confirmed ? 'bg-[rgb(16_185_129_/_15%)] text-confirmed' : 'bg-[rgb(245_158_11_/_15%)] text-unclear'}`}>{source.slice(range.start, end)}</mark></Fragment>
+    return <Fragment key={range.start}>{preceding}<mark className={`rounded-sm px-[3px] py-[2px] font-medium [box-decoration-break:clone] ${range.confirmed ? 'bg-confirmed-bg text-confirmed' : 'bg-unclear-bg text-unclear'}`}>{source.slice(range.start, end)}</mark></Fragment>
   })}{source.slice(end)}</>
 }
 
@@ -125,7 +125,7 @@ export default function Workspace() {
     <header className="border-b border-line bg-panel">
       <nav aria-label="Workspace navigation" className="mx-auto grid min-h-[76px] w-full max-w-[1600px] grid-cols-1 items-center gap-x-4 gap-y-3 px-4 py-3 sm:grid-cols-[auto_1fr] sm:px-7 lg:grid-cols-[1fr_auto_1fr] lg:px-10">
         <div className="flex items-center gap-2.5 font-bold tracking-[-.035em]">
-          <span className="grid size-9 place-items-center rounded-lg border border-[#5659ca] bg-[#25254e] text-indigo-text"><Icon name="logo" className="size-5" /></span><span className="text-[21px]">Brief<span className="text-indigo-text">Ready</span></span>
+          <span className="grid size-9 place-items-center rounded-lg border border-indigo-line bg-indigo-wash text-indigo-text"><Icon name="logo" className="size-5" /></span><span className="text-[21px]">Brief<span className="text-indigo-text">Ready</span></span>
         </div>
         <div className="flex w-fit max-w-full flex-wrap items-center gap-x-3 gap-y-2 rounded-full border border-line bg-canvas px-3.5 py-2 sm:justify-self-end lg:justify-self-center" title="An estimate based on the balance of confirmed, unclear, and missing findings.">
           <span className="text-sm font-medium text-muted">Readiness Score: <strong className="ml-0.5 text-ink">{readiness}%</strong></span>
@@ -196,7 +196,7 @@ export default function Workspace() {
                 const next = event.key === 'ArrowRight' ? (index + 1) % tabs.length : event.key === 'ArrowLeft' ? (index + tabs.length - 1) % tabs.length : event.key === 'Home' ? 0 : event.key === 'End' ? tabs.length - 1 : -1
                 if (next !== -1) { event.preventDefault(); setTab(next); tabRefs.current[next]?.focus() }
               }}
-              className={`flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-md px-1.5 text-center text-sm leading-tight font-semibold ${tab === index ? 'bg-brand text-black' : 'text-muted hover:bg-surface hover:text-ink'}`}><Icon name={icon} className="size-4" />{label}</button>)}
+              className={`flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-md px-1.5 text-center text-sm leading-tight font-semibold ${tab === index ? 'bg-brand text-white' : 'text-muted hover:bg-panel hover:text-ink'}`}><Icon name={icon} className="size-4" />{label}</button>)}
           </div>
           <div id="brief-view" role="tabpanel" aria-labelledby={`view-${tab}`} tabIndex={0} className="flex-1 px-4 pt-4 pb-5 sm:px-5">
             {tab === 0 && <Audit result={result} />}
@@ -223,7 +223,7 @@ export default function Workspace() {
       </div>
     </main>
     <p className="sr-only" role="status">{feedback}</p>
-    {manualCopy && <dialog ref={copyDialog} aria-labelledby="copy-dialog-title" onClose={() => setManualCopy('')} className="fixed inset-0 m-auto w-[calc(100%-2rem)] max-w-xl rounded-xl border border-line bg-panel p-5 text-ink backdrop:bg-black/65">
+    {manualCopy && <dialog ref={copyDialog} aria-labelledby="copy-dialog-title" onClose={() => setManualCopy('')} className="fixed inset-0 m-auto w-[calc(100%-2rem)] max-w-xl rounded-xl border border-line bg-panel p-5 text-ink shadow-xl backdrop:bg-ink/45">
       <h2 className="text-lg font-bold" id="copy-dialog-title">Copy text</h2><p className="my-3 text-sm text-muted">Clipboard access is unavailable. Select and copy the text below.</p>
       <textarea aria-label="Text to copy" className={field} rows={8} readOnly value={manualCopy} autoFocus onFocus={e => e.currentTarget.select()} />
       <form method="dialog" className="mt-4 flex justify-end"><button className={secondary}>Done</button></form>
