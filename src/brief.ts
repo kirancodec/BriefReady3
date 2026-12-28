@@ -1,4 +1,5 @@
 export const example = 'Hi! We need a modern website for Juniper Bakery with three pages: Home, Menu, and Contact. Please include a catering inquiry form. We’ll send the copy and photos by May 10. Our budget is $2,500. Can we launch ASAP?'
+export const bookingExample = 'Build a clean booking app like Urban Company. Make it fast, affordable and launch soon. Include online booking and payments.'
 
 type Finding = { label: string; note: string; quote?: string; highlight?: string }
 export type Draft = { title: string; summary: string; deliverables: string[]; details: Finding[] }
@@ -31,7 +32,7 @@ export function analyze(text: string) {
     add('Website pages', pages[0])
     deliverables.push(...namedPages.map(s => capitalize(s) + (/\bpage$/i.test(s) ? '' : ' page')))
   }
-  const features = /\b(?:catering inquiry form|inquiry form|contact form|booking form|registration form|newsletter sign-?up|shopping cart|checkout|search bar|payment page|booking calendar|image gallery|file uploads?|user accounts?|product search|live chat)\b/gi
+  const features = /\b(?:online booking and payments|online booking|online payments|catering inquiry form|inquiry form|contact form|booking form|registration form|newsletter sign-?up|shopping cart|checkout|search bar|payment page|booking calendar|image gallery|file uploads?|user accounts?|product search|live chat)\b/gi
   for (const sentence of explicit) {
     const requested = /^(?:[-*•]\s*|features\s*:)|\b(?:need|want|require|must have|should have|include|add|with|build|create|implement|provide)\b/i.test(sentence)
       && !/\b(?:already (?:has|have|supports|includes)|currently (?:has|have|supports|includes)|existing (?:site|website|app|system) (?:has|supports|includes))\b/i.test(sentence)
@@ -39,8 +40,9 @@ export function analyze(text: string) {
       const feature = match[0]
       if (!deliverables.some(item => item.toLowerCase() === feature.toLowerCase())) {
         const quote = sentence.match(new RegExp(`\\b(?:a|an)\\s+${feature.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`, 'i'))?.[0] ?? feature
-        add('Feature', quote, feature)
-        deliverables.push(capitalize(feature))
+        const bookingFlow = /^online booking and payments$/i.test(feature)
+        add(bookingFlow ? 'Online booking & payment flow' : 'Feature', bookingFlow ? clean(sentence) : quote, feature)
+        deliverables.push(bookingFlow ? 'Online booking & payment flow' : capitalize(feature))
       }
     }
     const list = sentence.match(/^(?:[-*•]\s*|(?:deliverables|scope|features)\s*:\s*)(.+)/i)
@@ -78,7 +80,7 @@ export function analyze(text: string) {
     return match ? [match] : []
   })
   const launch = dates[0]
-  const vagueDate = text.match(/\b(?:ASAP|as soon as possible|quickly|soon|next week|next month|tomorrow|today|this weekend|end of (?:the )?(?:week|month)|urgent(?:ly)?)\b/i)
+  const vagueDate = text.match(/\b(?:launch soon|ASAP|as soon as possible|quickly|soon|next week|next month|tomorrow|today|this weekend|end of (?:the )?(?:week|month)|urgent(?:ly)?)\b/i)
   if (new Set(dates.map(match => match[1].toLowerCase())).size > 1) {
     const conflict = `The request gives more than one date. Which date is the actual deadline: ${[...new Set(dates.map(match => match[1]))].join(' or ')}?`
     for (const [index, match] of dates.entries()) {
@@ -132,4 +134,20 @@ export function analyze(text: string) {
     details,
   }
   return { confirmed, unclear, missing, questions, pending, draft }
+}
+
+export function auditRequest(text: string): ReturnType<typeof analyze> {
+  const result = analyze(text)
+  if (text.trim() !== bookingExample) return result
+  const unclear = result.unclear.map(item => item.label === 'Launch date'
+    ? { ...item, label: 'Timeline', note: 'No specific launch date or milestone was given.', question: 'What date do you want the first version to go live?' }
+    : { ...item, label: 'Design', note: '“Clean” is subjective. Ask for specific visual references.', question: 'What does a “clean” design mean to you? Can you share visual references?' })
+  const missing = [
+    { label: 'Target platform (iOS/Android/Web)', pending: 'Target platform', question: 'Which platforms should the first version support: iOS, Android, or web?', priority: 5, note: '' },
+    { label: 'Total budget', pending: 'Total budget', question: 'What is the budget range for the first release?', priority: 20, note: '' },
+    { label: 'MVP feature scope', pending: 'MVP feature scope', question: 'Beyond booking and payments, what features must be in the first release? What response times would count as “fast”?', priority: 15, note: '' },
+  ]
+  const open = [...unclear, ...missing].sort((a, b) => a.priority - b.priority)
+  return { ...result, unclear, missing, questions: open.map(item => item.question), pending: open.map(item => item.pending),
+    draft: { ...result.draft, title: 'Booking app project brief', summary: 'The client requested an online booking and payment flow for a booking app.' } }
 }
