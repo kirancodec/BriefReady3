@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
+import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react'
 import { auditRequest, bookingExample, example, type Draft } from './brief'
 
 const paths = {
@@ -16,7 +16,7 @@ function Icon({ name, className = 'size-[18px]' }: { name: IconName; className?:
 }
 
 const secondary = 'inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-lg border border-control bg-panel px-3.5 text-sm font-semibold text-ink hover:bg-surface-hover disabled:cursor-not-allowed disabled:opacity-50'
-const primary = 'inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-lg bg-brand px-4 text-sm font-bold text-white shadow-[0_2px_8px_#4f46e526] hover:bg-brand-hover'
+const primary = 'inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-lg bg-brand px-4 text-sm font-bold text-white shadow-[0_2px_8px_#4f46e526] hover:bg-brand-hover disabled:cursor-wait disabled:opacity-70'
 const field = 'w-full rounded-lg border border-control bg-surface px-3.5 py-3 text-sm text-ink placeholder:text-muted'
 const panels = 'min-w-0 rounded-xl border border-line bg-panel shadow-[0_4px_16px_#182b570a]'
 const tabs = [
@@ -28,6 +28,34 @@ const statuses = [
   { key: 'missing', title: 'Missing', badge: 'text-missing bg-missing-bg', dot: 'bg-missing', icon: 'bg-missing-bg text-missing' },
 ] as const
 type Result = ReturnType<typeof auditRequest>
+const limit = 5000
+
+function Notice({ icon, title, children, action, tone = 'neutral' }: {
+  icon: IconName; title: string; children: ReactNode; action?: ReactNode
+  tone?: 'neutral' | 'error' | 'success'
+}) {
+  const tint = tone === 'success' ? 'bg-confirmed-bg text-confirmed' : tone === 'error' ? 'bg-missing-bg text-missing' : 'bg-indigo-wash text-indigo-text'
+  return <div className="flex flex-col items-center rounded-lg border border-dashed border-line bg-surface px-5 py-9 text-center">
+    <span className={`mb-4 grid size-12 place-items-center rounded-xl ${tint}`}><Icon name={icon} className="size-6" /></span>
+    <h3 className="font-semibold">{title}</h3>
+    <p className="mt-1.5 max-w-sm text-sm leading-6 text-muted">{children}</p>
+    {action && <div className="mt-5">{action}</div>}
+  </div>
+}
+
+function AuditLoading() {
+  return <div role="status" className="space-y-4">
+    <div className="flex items-center gap-3 rounded-lg bg-indigo-wash p-4 text-sm font-semibold text-indigo-text">
+      <span className="size-5 rounded-full border-2 border-brand border-t-transparent motion-safe:animate-spin" />
+      Checking requirements and source quotes…
+    </div>
+    {[1, 2, 3].map(i => <div key={i} aria-hidden="true" className="space-y-3 rounded-lg border border-line bg-surface p-5 motion-safe:animate-pulse">
+      <div className="h-5 w-24 rounded-full bg-line" />
+      <div className="h-3 w-3/4 rounded bg-line" />
+      <div className="h-3 w-1/2 rounded bg-line" />
+    </div>)}
+  </div>
+}
 
 function HighlightedSource({ source, result }: { source: string; result: Result }) {
   const terms = [
@@ -85,7 +113,16 @@ export default function Workspace() {
   const sourceInput = useRef<HTMLTextAreaElement>(null)
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([])
   const copyDialog = useRef<HTMLDialogElement>(null)
-  const result = useMemo(() => auditRequest(source), [source])
+  const [result, setResult] = useState(() => auditRequest(bookingExample))
+  const [busy, setBusy] = useState(false)
+  const [failed, setFailed] = useState(false)
+  const [replacement, setReplacement] = useState<string | null>(null)
+  const replaceDialog = useRef<HTMLDialogElement>(null)
+  const worker = useRef<Worker | null>(null)
+  const empty = !input.trim()
+  const excess = input.length - limit
+  const validation = excess > 0 ? `Remove ${excess.toLocaleString()} more character${excess === 1 ? '' : 's'} to analyze this request. Your full text is still here.` : error
+  const ready = !busy && !failed && !validation && input === source
   const draft = editedDraft ?? result.draft
   const weightedConfirmed = result.confirmed.length * 5
   const readiness = Math.round(100 * weightedConfirmed / (weightedConfirmed + result.unclear.length * .75 + result.missing.length * 1.5 || 1))
@@ -99,16 +136,46 @@ export default function Workspace() {
     return () => window.clearTimeout(timer)
   }, [feedback])
   useEffect(() => { if (manualCopy) copyDialog.current?.showModal() }, [manualCopy])
+  useEffect(() => { if (replacement !== null) replaceDialog.current?.showModal() }, [replacement])
+  useEffect(() => () => worker.current?.terminate(), [])
 
-  function run(value: string) {
-    if (!value.trim()) {
-      setError('Paste or type a project request before analyzing.')
+  function changeInput(value: string) {
+    setInput(value); setError(''); setFailed(false); setFeedback('')
+    setEditingSource(true)
+  }
+  function run(value: string, approved = false) {
+    if (busy) return
+    if (!value.trim() || value.length > limit || !/\p{L}/u.test(value)) {
+      setError(!value.trim() ? 'Paste or type a project request before analyzing.' : 'Describe the work you need, not just numbers or symbols.')
       setEditingSource(true)
       sourceInput.current?.focus()
       return
     }
-    if (source !== value) { setEditedDraft(null); setChecked([]) }
-    setSource(value); setInput(value); setTab(0); setEditingSource(false); setError(''); setFeedback('')
+    if (!approved && ((source !== value && (editedDraft || checked.length)) || (input !== source && input.trim() && input !== value))) {
+      setReplacement(value)
+      return
+    }
+    setBusy(true); setInput(value); setTab(0); setFailed(false); setError(''); setFeedback('')
+    function finish() {
+      worker.current?.terminate()
+      worker.current = null
+      setBusy(false)
+    }
+    function fail() {
+      finish(); setFailed(true); setEditingSource(true)
+    }
+    try {
+      const task = new Worker(new URL('./audit.worker.ts', import.meta.url), { type: 'module' })
+      worker.current = task
+      task.onmessage = ({ data }: MessageEvent<Result>) => {
+        finish()
+        if (source !== value) { setEditedDraft(null); setChecked([]) }
+        setResult(data); setSource(value); setEditingSource(false)
+      }
+      task.onerror = event => { event.preventDefault(); fail() }
+      task.onmessageerror = fail
+      task.postMessage(value)
+    } catch { fail() }
   }
   async function copy(text: string, message: string) {
     try { await navigator.clipboard.writeText(text); setFeedback(message) }
@@ -128,12 +195,12 @@ export default function Workspace() {
           <span className="grid size-9 place-items-center rounded-lg border border-indigo-line bg-indigo-wash text-indigo-text"><Icon name="logo" className="size-5" /></span><span className="text-[21px]">Brief<span className="text-indigo-text">Ready</span></span>
         </div>
         <div className="flex w-fit max-w-full flex-wrap items-center gap-x-3 gap-y-2 rounded-full border border-line bg-canvas px-3.5 py-2 sm:justify-self-end lg:justify-self-center" title="An estimate based on the balance of confirmed, unclear, and missing findings.">
-          <span className="text-sm font-medium text-muted">Readiness Score: <strong className="ml-0.5 text-ink">{readiness}%</strong></span>
-          <span role="progressbar" aria-label="Readiness score" aria-valuenow={readiness} aria-valuemin={0} aria-valuemax={100} className="h-1.5 w-[74px] overflow-hidden rounded-full bg-line"><span className="block h-full rounded-full bg-brand transition-[width]" style={{ width: `${readiness}%` }} /></span>
+          <span className="text-sm font-medium text-muted">Readiness Score: <strong className="ml-0.5 text-ink">{ready ? `${readiness}%` : '—'}</strong></span>
+          <span role="progressbar" aria-label="Readiness score" aria-valuenow={ready ? readiness : undefined} aria-valuemin={0} aria-valuemax={100} className="h-1.5 w-[74px] overflow-hidden rounded-full bg-line"><span className="block h-full rounded-full bg-brand transition-[width]" style={{ width: ready ? `${readiness}%` : '0%' }} /></span>
         </div>
         <div className="flex flex-wrap items-center gap-2.5 sm:col-span-2 lg:col-span-1 lg:justify-self-end">
-          <button className={secondary} disabled={!questionText} onClick={() => copy(questionText, 'Questions copied')}><Icon name="copy" />{feedback === 'Questions copied' ? feedback : 'Copy Questions'}</button>
-          <button className={primary} onClick={() => run(input)}><Icon name="spark" />Analyze Request</button>
+          <button className={secondary} disabled={!ready || !questionText} onClick={() => copy(questionText, 'Questions copied')}><Icon name="copy" />{feedback === 'Questions copied' ? feedback : 'Copy Questions'}</button>
+          <button className={primary} disabled={busy} onClick={() => run(input)}><Icon name="spark" />{busy ? 'Analyzing…' : 'Analyze Request'}</button>
         </div>
       </nav>
     </header>
@@ -156,7 +223,7 @@ export default function Workspace() {
               <div><h2 id="source-title" className="text-base leading-6 font-bold">Original Client Request</h2><p className="text-sm text-muted">The source for every finding.</p></div>
             </div>
             <div className="relative">
-              <select aria-label="Load Example" value="" onChange={event => run(event.target.value)} className={`${secondary} appearance-none pr-9`}>
+              <select aria-label="Load Example" value="" disabled={busy} onChange={event => run(event.target.value)} className={`${secondary} appearance-none pr-9`}>
                 <option value="" disabled>Load Example</option>
                 <option value={bookingExample}>Booking app</option><option value={example}>Bakery website</option>
               </select>
@@ -164,23 +231,29 @@ export default function Workspace() {
             </div>
           </div>
           <div className="flex flex-1 flex-col p-4 sm:p-5">
-            <div className="overflow-hidden rounded-lg border border-line bg-surface">
+            <div className={`overflow-hidden rounded-lg border bg-surface ${validation ? 'border-missing' : 'border-line'}`}>
               <div className="flex flex-wrap items-center justify-between gap-x-2 border-b border-line bg-panel/55 px-4 py-1">
                 <span className="flex items-center gap-2 text-xs font-bold tracking-[.11em] text-muted uppercase"><Icon name="brief" className="size-4" />Client message</span>
-                <button className="inline-flex min-h-11 cursor-pointer items-center gap-2 text-sm font-semibold text-indigo-text hover:underline" onClick={() => { if (editingSource) { setInput(source); setError('') }; setEditingSource(!editingSource) }}><Icon name="edit" className="size-4" />{editingSource ? 'Cancel' : 'Edit request'}</button>
+                <div className="flex items-center gap-4 text-sm font-semibold">
+                  {input && <button disabled={busy} className="min-h-11 cursor-pointer text-muted hover:text-missing" onClick={() => { changeInput(''); sourceInput.current?.focus() }}>Clear</button>}
+                  <button disabled={busy} className="inline-flex min-h-11 cursor-pointer items-center gap-2 text-indigo-text hover:underline" onClick={() => { if (editingSource) { setInput(source); setError(''); setFailed(false) }; setEditingSource(!editingSource) }}><Icon name="edit" className="size-4" />{editingSource ? 'Cancel' : 'Edit request'}</button>
+                </div>
               </div>
-              {editingSource ? <textarea ref={sourceInput} aria-label="Client request text" aria-invalid={!!error} aria-describedby={error ? 'request-error' : undefined} maxLength={5000} value={input} onChange={e => { setInput(e.target.value); setError('') }} className="block min-h-[237px] w-full resize-y px-4 py-5 text-base leading-[1.95] sm:px-5" placeholder="Paste a client email, conversation, or request…" />
+              {editingSource || busy ? <textarea ref={sourceInput} readOnly={busy} aria-label="Client request text" aria-invalid={!!validation} aria-describedby={validation ? 'request-error request-count' : 'request-count'} value={input} onChange={e => changeInput(e.target.value)} className="block min-h-[237px] w-full resize-y px-4 py-5 text-base leading-[1.95] placeholder:text-muted focus-visible:-outline-offset-2 sm:px-5" placeholder="Paste a client email, conversation, or project request here…" />
                 : <blockquote className="min-h-[237px] px-4 py-5 text-base leading-[1.95] wrap-anywhere whitespace-pre-wrap sm:px-5"><HighlightedSource source={source} result={result} /></blockquote>}
-              <div className="flex items-center justify-between gap-2 border-t border-line px-4 py-3 text-sm text-muted"><span>{editingSource ? 'Analyze to update the audit' : 'Original wording preserved'}</span><span className="shrink-0 tabular-nums">{input.length.toLocaleString()} / 5,000</span></div>
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line px-4 py-3 text-sm text-muted"><span>{busy ? 'Analyzing request…' : excess === 0 ? 'Character limit reached' : editingSource ? 'Analyze to update the audit' : 'Original wording preserved'}</span><span id="request-count" className={`shrink-0 tabular-nums ${excess > 0 ? 'font-semibold text-missing' : excess >= -250 ? 'font-semibold text-unclear' : ''}`}>{input.length.toLocaleString()} / 5,000</span></div>
             </div>
-            {error && <p id="request-error" role="alert" className="mt-3 text-sm text-missing">{error}</p>}
-            <div className="mt-5 rounded-lg border border-line bg-canvas/50 px-4 py-4">
+            {validation && <p id="request-error" role="alert" className="mt-3 rounded-lg bg-missing-bg p-3 text-sm text-missing">{validation}</p>}
+            {editingSource ? <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+              <p className="text-sm text-muted">{excess >= -250 && excess < 0 ? `${-excess} characters remaining` : 'Include scope, dates and budget if known.'}</p>
+              <button disabled={busy} className={primary} onClick={() => run(input)}><Icon name="spark" />{busy ? 'Analyzing…' : 'Analyze Request'}</button>
+            </div> : <div className="mt-5 rounded-lg border border-line bg-canvas/50 px-4 py-4">
               <p className="mb-3 text-sm font-semibold">Source highlights</p>
               <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm text-muted">
                 <span className="flex items-center gap-2"><span className="size-2 rounded-full bg-confirmed" />Explicit requirement</span>
                 <span className="flex items-center gap-2"><span className="size-2 rounded-full bg-unclear" />Needs clarification</span>
               </div>
-            </div>
+            </div>}
             <p className="mt-auto flex gap-2 pt-5 text-sm leading-5 text-muted"><Icon name="lock" className="mt-0.5 size-4" />Your request and edits stay in this tab. Copy the brief to save it.</p>
           </div>
         </section>
@@ -190,6 +263,13 @@ export default function Workspace() {
             <span className="grid size-10 shrink-0 place-items-center rounded-lg border border-line bg-surface text-indigo-text"><Icon name="audit" className="size-5" /></span>
             <div><h2 id="audit-title" className="text-base leading-6 font-bold">Structured Brief Audit</h2><p className="text-sm text-muted">Review what’s ready and what needs an answer.</p></div>
           </div>
+          {!ready ? <div className="flex-1 p-5">
+            {busy ? <AuditLoading /> : failed ?
+              <Notice icon="unclear" title="Analysis couldn’t finish" tone="error" action={<button className={secondary} onClick={() => run(input, true)}>Try again</button>}>Your request is still in the editor. Retry the analysis or cancel to restore the previous audit.</Notice>
+              : empty ? <Notice icon="source" title="Waiting for a client request" action={<button className={secondary} onClick={() => run(bookingExample)}>Load booking example</button>}>Paste a message and select Analyze Request to see the confirmed scope, open decisions and client questions here.</Notice>
+              : validation ? <Notice icon="edit" title={excess > 0 ? 'Request is too long' : 'Check your request'} tone="error" action={<button className={secondary} onClick={() => sourceInput.current?.focus()}>Return to editor</button>}>{excess > 0 ? 'Keep the project requirements and remove unrelated conversation to fit the 5,000-character limit.' : 'Include a written description of what the client wants to build.'}</Notice>
+              : <Notice icon="audit" title="Request changed">Analyze the updated message to refresh the score, brief and checklist. Cancel to go back to the previous audit.</Notice>}
+          </div> : <>
           <div role="tablist" aria-label="Brief views" className="mx-4 mt-4 grid grid-cols-2 gap-1 rounded-lg border border-line bg-canvas p-1 sm:mx-5 sm:grid-cols-[.8fr_1.15fr_.9fr_1.15fr]">
             {tabs.map(([label, icon], index) => <button key={label} type="button" ref={node => { tabRefs.current[index] = node }} role="tab" aria-selected={tab === index} aria-controls="brief-view" id={`view-${index}`} tabIndex={tab === index ? 0 : -1}
               onClick={() => setTab(index)} onKeyDown={event => {
@@ -199,19 +279,24 @@ export default function Workspace() {
               className={`flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-md px-1.5 text-center text-sm leading-tight font-semibold ${tab === index ? 'bg-brand text-white' : 'text-muted hover:bg-panel hover:text-ink'}`}><Icon name={icon} className="size-4" />{label}</button>)}
           </div>
           <div id="brief-view" role="tabpanel" aria-labelledby={`view-${tab}`} tabIndex={0} className="flex-1 px-4 pt-4 pb-5 sm:px-5">
-            {tab === 0 && <Audit result={result} />}
+            {tab === 0 && <>
+              {!result.confirmed.length && <div className="mb-4 rounded-lg bg-unclear-bg p-4 text-sm text-unclear"><strong>No confirmed requirements yet.</strong> Check the questions below before committing to scope. <button className="cursor-pointer font-semibold underline" onClick={() => { setTab(3); tabRefs.current[3]?.focus() }}>View client questions</button></div>}
+              <Audit result={result} />
+            </>}
             {tab === 1 && <div className="grid gap-4">
               <label className="grid gap-2 text-sm font-semibold">Project title<input className={field} value={draft.title} maxLength={160} onChange={e => setEditedDraft({ ...draft, title: e.target.value })} /></label>
               <label className="grid gap-2 text-sm font-semibold">Confirmed scope<textarea className={field} rows={4} value={draft.summary} onChange={e => setEditedDraft({ ...draft, summary: e.target.value })} /></label>
               {draft.details.map((item, index) => <label key={index} className="grid gap-2 text-sm font-semibold">{item.label}<input className={field} value={item.note} onChange={e => setEditedDraft({ ...draft, details: draft.details.map((detail, i) => i === index ? { ...detail, note: e.target.value } : detail) })} /></label>)}
               <section className="rounded-lg border border-line bg-surface p-4"><h3 className="text-sm font-semibold text-unclear">To be confirmed</h3><ul className="mt-2 list-inside list-disc space-y-1 text-sm text-muted">{result.pending.map(item => <li key={item}>{item}</li>)}</ul>{!result.pending.length && <p className="mt-2 text-sm text-muted">No open decisions found.</p>}</section>
             </div>}
-            {tab === 2 && <section className="rounded-lg border border-line bg-surface p-4"><h3 className="mb-2 flex flex-wrap justify-between gap-2 text-sm font-semibold">Confirmed deliverables <span aria-live="polite" className="font-medium text-muted">{completed} of {draft.deliverables.length} complete</span></h3>
-              {draft.deliverables.length ? <ul className="divide-y divide-line">{draft.deliverables.map(item => <li key={item}><label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm"><input className="size-5 shrink-0 accent-brand" type="checkbox" checked={checked.includes(item)} onChange={() => setChecked(prev => prev.includes(item) ? prev.filter(value => value !== item) : [...prev, item])} />{item}</label></li>)}</ul> : <p className="mt-3 text-sm text-muted">No deliverables could be confirmed from this request.</p>}
-            </section>}
-            {tab === 3 && <section className="rounded-lg border border-line bg-surface p-4"><h3 className="text-sm font-semibold">Prioritized follow-up questions</h3><p className="mt-1 text-sm text-muted">Start with the decisions that most affect the brief.</p>
-              {result.questions.length ? <ol className="mt-3 divide-y divide-line">{result.questions.map((item, i) => <li key={item} className="flex gap-3 py-3 text-sm leading-6"><span aria-hidden="true" className="grid size-6 shrink-0 place-items-center rounded-full bg-panel text-xs font-semibold text-indigo-text">{i + 1}</span>{item}</li>)}</ol> : <p className="mt-3 text-sm text-muted">No follow-up questions found.</p>}
-            </section>}
+            {tab === 2 && (draft.deliverables.length ? <section className="rounded-lg border border-line bg-surface p-4">
+              <h3 className="mb-2 flex flex-wrap justify-between gap-2 text-sm font-semibold">Confirmed deliverables <span aria-live="polite" className="font-medium text-muted">{completed} of {draft.deliverables.length} complete</span></h3>
+              <ul className="divide-y divide-line">{draft.deliverables.map(item => <li key={item}><label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm wrap-anywhere"><input className="size-5 shrink-0 accent-brand" type="checkbox" checked={checked.includes(item)} onChange={() => setChecked(prev => prev.includes(item) ? prev.filter(value => value !== item) : [...prev, item])} /><span className={checked.includes(item) ? 'text-muted line-through' : ''}>{item}</span></label></li>)}</ul>
+              {completed === draft.deliverables.length && <p role="status" className="mt-3 flex items-center gap-2 rounded-lg bg-confirmed-bg p-3 text-sm font-semibold text-confirmed"><Icon name="confirmed" />All confirmed deliverables complete</p>}
+            </section> : <Notice icon="list" title="No deliverables to check off" action={<button className={secondary} onClick={() => { setTab(3); tabRefs.current[3]?.focus() }}>View client questions</button>}>Ask the client to name the specific outputs they need, then update the request.</Notice>)}
+            {tab === 3 && (result.questions.length ? <section className="rounded-lg border border-line bg-surface p-4"><h3 className="text-sm font-semibold">Prioritized follow-up questions</h3><p className="mt-1 text-sm text-muted">Start with the decisions that most affect the brief.</p>
+              <ol className="mt-3 divide-y divide-line">{result.questions.map((item, i) => <li key={item} className="flex gap-3 py-3 text-sm leading-6 wrap-anywhere"><span aria-hidden="true" className="grid size-6 shrink-0 place-items-center rounded-full bg-panel text-xs font-semibold text-indigo-text">{i + 1}</span>{item}</li>)}</ol>
+            </section> : <Notice icon="confirmed" tone="success" title="No open questions found" action={<button className={secondary} onClick={() => { setTab(1); tabRefs.current[1]?.focus() }}>Review brief</button>}>Compare the draft with the original request before sharing it with your client.</Notice>)}
           </div>
           <div className="sticky bottom-0 flex flex-wrap items-center justify-between gap-3 rounded-b-xl border-t border-line bg-panel px-4 py-2.5 sm:px-5">
             <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-sm text-muted" aria-label="Finding counts">
@@ -219,10 +304,19 @@ export default function Workspace() {
             </div>
             <button className={secondary} onClick={copyBrief}><Icon name="markdown" />{feedback === 'Markdown copied' ? feedback : 'Copy Brief as Markdown'}</button>
           </div>
+          </>}
         </section>
       </div>
     </main>
-    <p className="sr-only" role="status">{feedback}</p>
+    <p className="sr-only" role="status">{failed ? 'Analysis failed. Try again.' : feedback}</p>
+    {replacement !== null && <dialog ref={replaceDialog} aria-labelledby="replace-title" onClose={() => setReplacement(null)} className="fixed inset-0 m-auto w-[calc(100%-2rem)] max-w-md rounded-xl border border-line bg-panel p-6 text-ink shadow-xl backdrop:bg-ink/45">
+      <h2 id="replace-title" className="text-lg font-bold">Replace your current work?</h2>
+      <p className="my-4 text-sm leading-6 text-muted">Continuing replaces the current request and any draft edits or checklist progress. Cancel to keep your work.</p>
+      <div className="flex flex-wrap justify-end gap-3">
+        <button autoFocus className={secondary} onClick={() => replaceDialog.current?.close()}>Cancel</button>
+        <button className={primary} onClick={() => { replaceDialog.current?.close(); run(replacement, true) }}>Replace and analyze</button>
+      </div>
+    </dialog>}
     {manualCopy && <dialog ref={copyDialog} aria-labelledby="copy-dialog-title" onClose={() => setManualCopy('')} className="fixed inset-0 m-auto w-[calc(100%-2rem)] max-w-xl rounded-xl border border-line bg-panel p-5 text-ink shadow-xl backdrop:bg-ink/45">
       <h2 className="text-lg font-bold" id="copy-dialog-title">Copy text</h2><p className="my-3 text-sm text-muted">Clipboard access is unavailable. Select and copy the text below.</p>
       <textarea aria-label="Text to copy" className={field} rows={8} readOnly value={manualCopy} autoFocus onFocus={e => e.currentTarget.select()} />
