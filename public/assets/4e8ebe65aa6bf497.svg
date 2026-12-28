@@ -1,0 +1,24 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="42.964" height="58.65" viewBox="0 0 42.964 58.65" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="clipboard">
+<path id="Vector" d="M5.106 5.88798H37.858C40.3113 5.88798 41.538 7.11465 41.538 9.56798V53.544C41.538 55.9973 40.3113 57.224 37.858 57.224H5.106C2.65267 57.224 1.426 55.9973 1.426 53.544V9.56798C1.426 7.11465 2.65267 5.88798 5.106 5.88798Z" fill="#FF5A2D" stroke-width="2.852" stroke-linecap="round" stroke-linejoin="round" stroke="black"/>
+<g id="checklist">
+<path id="Vector_2" d="M6.2099 10.58C16.1459 11.0707 26.2046 10.9787 36.3859 10.304L36.8459 49.496C27.3392 51.3973 17.0659 51.888 6.0259 50.968C6.70057 37.6587 6.7619 24.196 6.2099 10.58Z" fill="white" stroke-width="2.392" stroke-linecap="round" stroke-linejoin="round" stroke="black"/>
+<g id="first-item">
+<path id="Vector_3" d="M10.6258 22.448L12.9258 24.84L16.7898 18.86" stroke-width="3.128" stroke-linecap="round" stroke-linejoin="round" stroke="#FF5A2D"/>
+<path id="Vector_4" d="M20.93 22.172C24.426 22.356 28.014 22.172 31.694 21.62" stroke-width="2.668" stroke-linecap="round" stroke-linejoin="round" stroke="black"/>
+</g>
+<g id="second-item">
+<path id="Vector_5" d="M10.7178 32.2L13.1098 34.5L16.8818 28.612" stroke-width="3.128" stroke-linecap="round" stroke-linejoin="round" stroke="#FF5A2D"/>
+<path id="Vector_6" d="M21.022 31.924C23.9046 32.0467 26.8486 31.8933 29.854 31.464" stroke-width="2.668" stroke-linecap="round" stroke-linejoin="round" stroke="black"/>
+</g>
+<g id="third-item">
+<path id="Vector_7" d="M10.4419 41.952L12.8339 44.344L16.9739 38.088" stroke-width="3.128" stroke-linecap="round" stroke-linejoin="round" stroke="#FF5A2D"/>
+<path id="Vector_8" d="M20.93 41.584C24.5487 41.6453 28.0447 41.4 31.418 40.848" stroke-width="2.668" stroke-linecap="round" stroke-linejoin="round" stroke="black"/>
+</g>
+</g>
+<g id="paper-clip">
+<path id="Vector_9" d="M13.3859 7.452H16.6059L17.1579 4.784C17.6179 2.576 19.1819 1.288 21.5739 1.288C24.0579 1.288 25.6219 2.76 25.9899 4.968L26.4499 7.452H29.6699C31.0192 7.452 31.6939 8.096 31.6939 9.384V13.34C24.9472 14.0147 18.1699 14.076 11.3619 13.524V9.476C11.3619 8.12667 12.0365 7.452 13.3859 7.452Z" fill="white" stroke-width="2.576" stroke-linecap="round" stroke-linejoin="round" stroke="black"/>
+<path id="Vector_10" d="M21.5738 7.08401C22.3868 7.08401 23.0458 6.42497 23.0458 5.61201C23.0458 4.79905 22.3868 4.14001 21.5738 4.14001C20.7608 4.14001 20.1018 4.79905 20.1018 5.61201C20.1018 6.42497 20.7608 7.08401 21.5738 7.08401Z" fill="black"/>
+</g>
+</g>
+</svg>

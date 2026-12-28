@@ -1,9 +1,51 @@
 @import 'tailwindcss';
 
+@font-face { font-family: 'Bricolage Grotesque:Bold'; src: url('https://static.figma.com/font/BricolageGrotesque_opsz_wdth_wght__1') format('woff2'); font-style: normal; font-weight: 700; font-display: swap; }
+@font-face { font-family: 'Bricolage Grotesque:ExtraBold'; src: url('https://static.figma.com/font/BricolageGrotesque_opsz_wdth_wght__1') format('woff2'); font-style: normal; font-weight: 800; font-display: swap; }
+@font-face { font-family: 'DM Sans:Regular'; src: url('https://static.figma.com/font/DMSans_opsz_wght__1') format('woff2'); font-style: normal; font-weight: 400; font-display: swap; }
+@font-face { font-family: 'DM Sans:Medium'; src: url('https://static.figma.com/font/DMSans_opsz_wght__1') format('woff2'); font-style: normal; font-weight: 500; font-display: swap; }
+@font-face { font-family: 'DM Sans:SemiBold'; src: url('https://static.figma.com/font/DMSans_opsz_wght__1') format('woff2'); font-style: normal; font-weight: 600; font-display: swap; }
+@font-face { font-family: 'DM Sans:Bold'; src: url('https://static.figma.com/font/DMSans_opsz_wght__1') format('woff2'); font-style: normal; font-weight: 700; font-display: swap; }
+@font-face { font-family: 'Fraunces:SemiBold Italic'; src: url('https://static.figma.com/font/Fraunces-Italic_SOFT_WONK_opsz_wght__1') format('woff2'); font-style: italic; font-weight: 600; font-display: swap; }
+
+@theme {
+  --font-regular: 'DM Sans:Regular', sans-serif;
+  --font-medium-face: 'DM Sans:Medium', sans-serif;
+  --font-semibold-face: 'DM Sans:SemiBold', sans-serif;
+  --font-bold-face: 'DM Sans:Bold', sans-serif;
+  --font-display: 'Bricolage Grotesque:Bold', sans-serif;
+  --font-brand: 'Bricolage Grotesque:ExtraBold', sans-serif;
+  --font-accent: 'Fraunces:SemiBold Italic', Georgia, serif;
+  --color-paper: #faf9f5;
+  --color-field: #fcfbf8;
+  --color-ink: #201f1c;
+  --color-muted: #565550;
+  --color-rule: #e7e4dc;
+  --color-accent: #ff6138;
+  --animate-dissolve: dissolve 160ms cubic-bezier(0, 0, .58, 1) both;
+}
+
+@utility font-display { font-family: var(--font-display); font-variation-settings: 'opsz' 14, 'wdth' 100; }
+@utility font-brand { font-family: var(--font-brand); font-variation-settings: 'opsz' 14, 'wdth' 100; }
+@utility font-medium-face { font-family: var(--font-medium-face); font-weight: 500; }
+@utility font-semibold-face { font-family: var(--font-semibold-face); font-weight: 600; }
+@utility font-bold-face { font-family: var(--font-bold-face); font-weight: 700; }
+
+@keyframes dissolve {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
 @layer base {
   html {
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    background: var(--color-paper);
+    font-family: var(--font-regular);
+    font-variation-settings: 'opsz' 14;
   }
 
   :where(a, button, input, select, textarea, summary, [role='button'], [role='tab']):focus-visible {

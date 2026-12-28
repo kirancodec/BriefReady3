@@ -1,0 +1,24 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="46.7" height="63.75" viewBox="0 0 46.7 63.75" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="clipboard">
+<path id="Vector" d="M5.55 6.4H41.15C43.8167 6.4 45.15 7.73333 45.15 10.4V58.2C45.15 60.8667 43.8167 62.2 41.15 62.2H5.55C2.88333 62.2 1.55 60.8667 1.55 58.2V10.4C1.55 7.73333 2.88333 6.4 5.55 6.4Z" fill="#FF5A2D" stroke-width="3.1" stroke-linecap="round" stroke-linejoin="round" stroke="black"/>
+<g id="checklist">
+<path id="Vector_2" d="M6.75 11.5C17.55 12.0333 28.4833 11.9333 39.55 11.2L40.05 53.8C29.7167 55.8667 18.55 56.4 6.55 55.4C7.28333 40.9333 7.35 26.3 6.75 11.5Z" fill="white" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" stroke="black"/>
+<g id="first-item">
+<path id="Vector_3" d="M11.55 24.4L14.05 27L18.25 20.5" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" stroke="#FF5A2D"/>
+<path id="Vector_4" d="M22.75 24.1C26.55 24.3 30.45 24.1 34.45 23.5" stroke-width="2.9" stroke-linecap="round" stroke-linejoin="round" stroke="black"/>
+</g>
+<g id="second-item">
+<path id="Vector_5" d="M11.65 35L14.25 37.5L18.35 31.1" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" stroke="#FF5A2D"/>
+<path id="Vector_6" d="M22.85 34.7C25.9833 34.8333 29.1833 34.6667 32.45 34.2" stroke-width="2.9" stroke-linecap="round" stroke-linejoin="round" stroke="black"/>
+</g>
+<g id="third-item">
+<path id="Vector_7" d="M11.35 45.6L13.95 48.2L18.45 41.4" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" stroke="#FF5A2D"/>
+<path id="Vector_8" d="M22.75 45.2C26.6833 45.2667 30.4833 45 34.15 44.4" stroke-width="2.9" stroke-linecap="round" stroke-linejoin="round" stroke="black"/>
+</g>
+</g>
+<g id="paper-clip">
+<path id="Vector_9" d="M14.55 8.1H18.05L18.65 5.2C19.15 2.8 20.85 1.4 23.45 1.4C26.15 1.4 27.85 3 28.25 5.4L28.75 8.1H32.25C33.7167 8.1 34.45 8.8 34.45 10.2V14.5C27.1167 15.2333 19.75 15.3 12.35 14.7V10.3C12.35 8.83333 13.0833 8.1 14.55 8.1Z" fill="white" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" stroke="black"/>
+<path id="Vector_10" d="M23.45 7.7C24.3337 7.7 25.05 6.98366 25.05 6.1C25.05 5.21634 24.3337 4.5 23.45 4.5C22.5663 4.5 21.85 5.21634 21.85 6.1C21.85 6.98366 22.5663 7.7 23.45 7.7Z" fill="black"/>
+</g>
+</g>
+</svg>
