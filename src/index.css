@@ -22,8 +22,43 @@
   --color-muted: #565550;
   --color-rule: #e7e4dc;
   --color-accent: #ff6138;
+  --color-accent-hover: #ff754f;
+  --color-accent-ink: #201f1c;
+  --color-accent-text: #e3471c;
+  --color-surface: #fff;
+  --color-surface-hover: #f3f0ea;
+  --color-surface-border: #d9d6cd;
+  --color-control: #cbc8bf;
+  --color-control-strong: #918e83;
+  --color-guide: #dfdcd3;
+  --color-subtle: #706f68;
+  --color-detail: #504f49;
+  --color-source: #35342f;
+  --color-step: #eeebe4;
+  --color-step-line: #76736b;
+  --color-completed: #201f1c;
+  --color-question: #ffeadd;
+  --color-question-border: #f8d7c4;
+  --color-question-rule: #eacdbd;
+  --color-question-control: #d9b8a8;
+  --color-question-text: #644b3b;
+  --color-question-note: #514138;
+  --color-question-number: #ffd1bb;
+  --color-question-number-text: #78351b;
+  --color-confirmed: #1b6749;
+  --color-confirmed-fill: #ddf2e6;
+  --color-confirmed-quote: #205f46;
+  --color-confirmed-line: #ace1c9;
+  --color-unclear: #875309;
+  --color-unclear-fill: #fceccf;
+  --color-unclear-quote: #795113;
+  --color-unclear-line: #ffd284;
+  --color-missing: #a84032;
+  --color-missing-fill: #fbe2db;
   --animate-dissolve: dissolve 160ms cubic-bezier(0, 0, .58, 1) both;
 }
+
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
 @utility font-display { font-family: var(--font-display); font-variation-settings: 'opsz' 14, 'wdth' 100; }
 @utility font-brand { font-family: var(--font-brand); font-variation-settings: 'opsz' 14, 'wdth' 100; }
@@ -38,8 +73,51 @@
 
 @layer base {
   html {
+    color-scheme: light;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+  }
+
+  html[data-theme="dark"] {
+    color-scheme: dark;
+    --color-paper: #191715;
+    --color-field: #201d1a;
+    --color-ink: #f8f1e8;
+    --color-muted: #ccc0b3;
+    --color-rule: #453d35;
+    --color-accent: #ff7957;
+    --color-accent-hover: #ff9579;
+    --color-accent-text: #ff8c6c;
+    --color-surface: #25211e;
+    --color-surface-hover: #332c26;
+    --color-surface-border: #50453b;
+    --color-control: #867567;
+    --color-control-strong: #a79685;
+    --color-guide: #50453b;
+    --color-subtle: #bbafa1;
+    --color-detail: #d3c6b7;
+    --color-source: #e5d9ca;
+    --color-step: #332c26;
+    --color-step-line: #a08d7c;
+    --color-completed: #594b3e;
+    --color-question: #38261f;
+    --color-question-border: #674537;
+    --color-question-rule: #644335;
+    --color-question-control: #ac7f6b;
+    --color-question-text: #ebc7b5;
+    --color-question-note: #edd4c7;
+    --color-question-number: #624132;
+    --color-question-number-text: #ffdbc6;
+    --color-confirmed: #a1e7c2;
+    --color-confirmed-fill: #244438;
+    --color-confirmed-quote: #a1e7c2;
+    --color-confirmed-line: #559d7d;
+    --color-unclear: #ffd28a;
+    --color-unclear-fill: #49351f;
+    --color-unclear-quote: #ffda9c;
+    --color-unclear-line: #b98940;
+    --color-missing: #ffb6a8;
+    --color-missing-fill: #512e2a;
   }
 
   body {
