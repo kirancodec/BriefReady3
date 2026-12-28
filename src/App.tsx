@@ -207,15 +207,24 @@ export default function App() {
     try { await navigator.clipboard.writeText(text); setFeedback(kind) }
     catch { setManualCopy(text) }
   }
-  const questionText = results.unresolved.map((item, i) => `${i + 1}. ${item.question}`).join('\n')
+  const questionText = results.questions.map((question, i) => `${i + 1}. ${question}`).join('\n')
   const completed = brief.deliverables.filter(item => checked.includes(item)).length
-  const copyBrief = () => {
+  const getBriefText = () => {
     const parts = [brief.title, brief.summary,
       `Deliverables\n${brief.deliverables.map(item => `- [${checked.includes(item) ? 'x' : ' '}] ${item}`).join('\n') || 'To be confirmed'}`,
       brief.details.length && `Project details\n${brief.details.map(f => `${f.label}: ${f.note}`).join('\n')}`,
-      results.unresolved.length && `To be confirmed\n${results.unresolved.map(item => `- ${item.pending}`).join('\n')}`,
+      results.pending.length && `To be confirmed\n${results.pending.map(item => `- ${item}`).join('\n')}`,
       questionText && `Client questions\n${questionText}`]
-    void copy('brief', parts.filter(Boolean).join('\n\n'))
+    return parts.filter(Boolean).join('\n\n')
+  }
+  function downloadBrief() {
+    const url = URL.createObjectURL(new Blob([getBriefText()], { type: 'text/plain;charset=utf-8' }))
+    const link = document.createElement('a')
+    link.href = url
+    link.download = 'briefready-project-brief.txt'
+    link.click()
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+    setFeedback('download')
   }
   const closeEdit = () => { setEditing(false); requestAnimationFrame(() => editButton.current?.focus()) }
 
@@ -246,7 +255,7 @@ export default function App() {
           </div>
           {error && <p id="request-error" role="alert" className="text-[16px] text-[#a84032]">{error}</p>}
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <p className="flex items-center gap-2 font-medium-face text-[14.5px] text-[#706f68]"><Asset id={icons.lock} />Remove sensitive details before pasting.</p>
+            <p className="flex items-center gap-2 font-medium-face text-[16px] text-[#565550]"><Asset id={icons.lock} />Requests stay in this browser tab. Remove sensitive details before pasting.</p>
             <button type="submit" className={primary}>Generate brief<Asset id={icons.forward} /></button>
           </div>
         </form>
@@ -257,7 +266,7 @@ export default function App() {
           </div>
         </section>
       </> : step === 1 ? <>
-        <PageTitle headingRef={heading} title="Scope review" note="Compare each finding with your client’s original message.">
+        <PageTitle headingRef={heading} title="Scope review" note="Compare each finding with your client’s original message. Automated findings can miss context.">
           <button type="button" className={primary} onClick={() => navigate(2)}>Open draft brief<Asset id={icons.forward} /></button>
         </PageTitle>
         <div className="grid gap-6 md:grid-cols-[minmax(0,438fr)_minmax(0,682fr)]">
@@ -269,7 +278,7 @@ export default function App() {
                 {[['Confirmed', '#8dd9b7'], ['Unclear', '#ffc661']].map(([label, color]) => <span key={label} className="flex items-center gap-[9px]"><span className="h-[5px] w-5 rounded-full" style={{ background: color }} />{label}</span>)}
               </div>
             </section>
-            <aside className={`${peach} flex flex-col items-start px-7 pt-[23px] pb-3`}><Art layers={bubble('review')} width={70.52} height={60.2} /><h2 className={`${smallHeading} mt-4 text-[24px]`}>{results.unresolved.length} {results.unresolved.length === 1 ? 'question' : 'questions'} for your client</h2><p className="mt-2 text-[16px] leading-6 text-[#514138]">Only confirmed details go into the brief. The rest stay marked “To be confirmed” until your client answers.</p><button type="button" className={`${quiet} mt-3 font-bold-face`} onClick={() => { focusQuestions.current = true; navigate(2) }}>View client questions<Asset id={icons.arrow} /></button></aside>
+            <aside className={`${peach} flex flex-col items-start px-7 pt-[23px] pb-3`}><Art layers={bubble('review')} width={70.52} height={60.2} /><h2 className={`${smallHeading} mt-4 text-[24px]`}>{results.questions.length} {results.questions.length === 1 ? 'question' : 'questions'} for your client</h2><p className="mt-2 text-[16px] leading-6 text-[#514138]">Only confirmed details go into the brief. The rest stay marked “To be confirmed” until your client answers.</p><button type="button" className={`${quiet} mt-3 font-bold-face`} onClick={() => { focusQuestions.current = true; navigate(2) }}>View client questions<Asset id={icons.arrow} /></button></aside>
           </div>
           <section aria-label="Scope findings" className={`${card} divide-y divide-rule px-6 sm:px-8`}>
             {classifications.map(([key, label, color]) => <div key={key} className="py-8">
@@ -283,7 +292,7 @@ export default function App() {
       </> : <>
         <PageTitle headingRef={heading} title="Draft brief" note="Check the draft before you share it with your client.">
           <button ref={editButton} type="button" className={`${pill} min-h-[52px] px-[23px] text-[17px]`} onClick={() => setEditing(true)}><Asset id={icons.edit} />Edit brief</button>
-          <button type="button" className={primary} onClick={copyBrief}><Asset id={icons.copy} />{feedback === 'brief' ? 'Brief copied' : 'Copy brief'}</button>
+          <button type="button" className={primary} onClick={() => copy('brief', getBriefText())}><Asset id={icons.copy} />{feedback === 'brief' ? 'Brief copied' : 'Copy brief'}</button>
         </PageTitle>
         <div className="grid items-stretch gap-6 md:grid-cols-[minmax(0,702fr)_minmax(0,418fr)]">
           <article className={`${card} divide-y divide-rule px-6 sm:px-8`}>
@@ -295,21 +304,22 @@ export default function App() {
               {brief.details.length ? <dl className="mt-4 grid gap-[11px]">{brief.details.map((item, i) => <div key={`${item.label}-${i}`} className="grid grid-cols-[106px_minmax(0,1fr)] gap-[14px] text-[16.5px] leading-[26px]"><dt className="font-semibold-face">{item.label}</dt><dd className="break-words text-[#504f49]">{item.note}</dd></div>)}</dl> : <p className="mt-3 text-[16.5px] text-muted">To be confirmed</p>}
             </section>
             <section className="py-8"><h3 className={`${smallHeading} flex items-center gap-[10px]`}><Asset id={icons.pending} />To be confirmed</h3>
-              {results.unresolved.length ? <ul className="mt-4 grid gap-x-6 gap-y-[10px] text-[16.5px] leading-[26px] text-[#504f49] sm:grid-cols-2">{[...results.unresolved].sort((a, b) => (a.priority === 20 ? 35 : a.priority) - (b.priority === 20 ? 35 : b.priority)).map(item => <li key={item.pending} className="flex items-center gap-[10px]"><Asset id={icons.bullet} />{item.pending}</li>)}</ul> : <p className="mt-3 text-[16.5px] text-muted">No open decisions found.</p>}
+              {results.pending.length ? <ul className="mt-4 grid gap-x-6 gap-y-[10px] text-[16.5px] leading-[26px] text-[#504f49] sm:grid-cols-2">{results.pending.map(item => <li key={item} className="flex items-center gap-[10px]"><Asset id={icons.bullet} />{item}</li>)}</ul> : <p className="mt-3 text-[16.5px] text-muted">No open decisions found.</p>}
             </section>
+            <div className="py-2"><button type="button" className={`${quiet} text-[17px]`} onClick={downloadBrief}>{feedback === 'download' ? 'Brief downloaded' : 'Download brief (.txt)'}</button></div>
           </article>
           <aside aria-labelledby="client-questions" className={`${peach} flex flex-col p-7`}>
             <Art layers={bubble('draft')} width={75.44} height={64.4} /><h2 ref={questions} tabIndex={-1} id="client-questions" className="mt-[14px] font-display text-[29px] leading-[35px] font-bold tracking-[-.97px]">Client questions</h2>
             <p className="mt-[5px] text-[16px] leading-6 text-[#644b3b]">Start with the most important decisions.</p>
-            {results.unresolved.length ? <>
-              <ol className="my-auto divide-y divide-[#eacdbd] py-6">{results.unresolved.map((item, i) => <li key={item.question} className="flex items-start gap-3 py-[17px] font-medium-face text-[16.5px] leading-[25px]"><span aria-hidden="true" className="grid size-7 shrink-0 place-items-center rounded-full bg-[#ffd1bb] font-bold-face text-[15px] text-[#78351b]">{i + 1}</span>{item.question}</li>)}</ol>
+            {results.questions.length ? <>
+              <ol className="my-auto divide-y divide-[#eacdbd] py-6">{results.questions.map((question, i) => <li key={question} className="flex items-start gap-3 py-[17px] font-medium-face text-[16.5px] leading-[25px]"><span aria-hidden="true" className="grid size-7 shrink-0 place-items-center rounded-full bg-[#ffd1bb] font-bold-face text-[15px] text-[#78351b]">{i + 1}</span>{question}</li>)}</ol>
               <button type="button" className={`${pill} mt-auto min-h-[50px] w-full border-[#d9b8a8] font-bold-face`} onClick={() => copy('questions', questionText)}><Asset id={icons.copyQuestions} />{feedback === 'questions' ? 'Questions copied' : 'Copy questions'}</button>
             </> : <p className="mt-8 text-[17px] text-[#644b3b]">No follow-up questions found. Check the draft against your original request before sharing.</p>}
           </aside>
         </div>
       </>}
     </main>
-    <div role="status" className="sr-only">{feedback && `${feedback === 'brief' ? 'Brief' : 'Questions'} copied to clipboard`}</div>
+    <div role="status" className="sr-only">{feedback === 'download' ? 'Brief downloaded' : feedback && `${feedback === 'brief' ? 'Brief' : 'Questions'} copied to clipboard`}</div>
     {editing && <EditDialog draft={brief} close={closeEdit} save={next => { setDraft(next); setChecked(prev => prev.filter(item => next.deliverables.includes(item))); closeEdit() }} />}
     {manualCopy && <dialog ref={copyDialog} aria-labelledby="copy-title" onClose={() => setManualCopy('')} className="fixed inset-0 m-auto w-[calc(100%-32px)] max-w-xl rounded-[22px] border border-[#d9d6cd] bg-white p-6 text-ink shadow-xl backdrop:bg-[#201f1c]/40">
       <h2 id="copy-title" className="font-display text-2xl font-bold">Copy text</h2><p className="my-3 text-base text-muted">Clipboard access is unavailable. Select and copy the text below.</p>

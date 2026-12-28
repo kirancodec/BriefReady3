@@ -4,6 +4,10 @@ type Finding = { label: string; note: string; quote?: string; highlight?: string
 export type Draft = { title: string; summary: string; deliverables: string[]; details: Finding[] }
 type OpenFinding = Finding & { pending: string; question: string; priority: number }
 
+const vagueStyle = /\b(?:modern|simple|clean|minimal(?:ist)?|premium|nice|sleek|professional|user-friendly)\b/gi
+const tentativeTerms = /\b(?:maybe|possibly|might|could|optional|if possible|if time|if budget|or|tbd|not sure|tentative|ideally|nice to have)\b/i
+const negativeTerms = /\b(?:no|not|without|exclude|omit|skip|avoid|never|don['’]t|mustn['’]t|shouldn['’]t)\b/i
+
 export function analyze(text: string) {
   const confirmed: Finding[] = []
   const unclear: OpenFinding[] = []
@@ -12,9 +16,9 @@ export function analyze(text: string) {
   const details: Finding[] = []
   const clean = (s: string) => s.trim().replace(/[.!?,;]+$/, '')
   const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
-  const isTentative = (s: string) => /\b(?:maybe|possibly|might|could|optional|if possible|if time|if budget|or|tbd|not sure|tentative|ideally|nice to have)\b|\?|(?:\bno\b|\bnot\b|\bwithout\b|\bdon['’]t\b|\bexclude\b)/i.test(s)
-  const sentences = text.match(/(?:[^.!?\n]|\.(?=\d))+[.!?]?/g)?.map(s => s.trim()).filter(Boolean) ?? []
-  const explicit = sentences.filter(s => !isTentative(s))
+  const isTentative = (s: string) => tentativeTerms.test(s) || s.endsWith('?')
+  const sentences = (text.match(/(?:[^.!?;\n]|\.(?=[\w]))+[.!?]?/g) ?? []).flatMap(s => s.split(/\s+(?:but|however)\s*,?\s*/i)).map(s => s.trim()).filter(Boolean)
+  const explicit = sentences.filter(s => !isTentative(s) && !negativeTerms.test(s))
   const find = (re: RegExp) => explicit.map(s => s.match(re)).find(Boolean)
   const add = (label: string, quote: string, highlight?: string) => confirmed.push({ label, quote, highlight, note: '' })
   const open = (state: OpenFinding[], priority: number, label: string, note: string, question: string, quote?: string, pending = label) =>
@@ -27,10 +31,12 @@ export function analyze(text: string) {
     add('Website pages', pages[0])
     deliverables.push(...namedPages.map(s => capitalize(s) + (/\bpage$/i.test(s) ? '' : ' page')))
   }
-  const features = /(?:\b[\w-]+\s+){0,3}\b(?:inquiry form|contact form|booking form|registration form|newsletter signup|shopping cart|checkout|search bar|payment page|booking calendar|image gallery)\b/gi
+  const features = /\b(?:catering inquiry form|inquiry form|contact form|booking form|registration form|newsletter sign-?up|shopping cart|checkout|search bar|payment page|booking calendar|image gallery|file uploads?|user accounts?|product search|live chat)\b/gi
   for (const sentence of explicit) {
-    for (const match of sentence.matchAll(features)) {
-      const feature = match[0].replace(/^.*?\b(?:include|add|need|want|with|and|build|create|provide|require)\s+/i, '').replace(/^(?:a|an|the)\s+/i, '')
+    const requested = /^(?:[-*•]\s*|features\s*:)|\b(?:need|want|require|must have|should have|include|add|with|build|create|implement|provide)\b/i.test(sentence)
+      && !/\b(?:already (?:has|have|supports|includes)|currently (?:has|have|supports|includes)|existing (?:site|website|app|system) (?:has|supports|includes))\b/i.test(sentence)
+    for (const match of requested ? sentence.matchAll(features) : []) {
+      const feature = match[0]
       if (!deliverables.some(item => item.toLowerCase() === feature.toLowerCase())) {
         const quote = sentence.match(new RegExp(`\\b(?:a|an)\\s+${feature.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`, 'i'))?.[0] ?? feature
         add('Feature', quote, feature)
@@ -38,7 +44,7 @@ export function analyze(text: string) {
       }
     }
     const list = sentence.match(/^(?:[-*•]\s*|(?:deliverables|scope|features)\s*:\s*)(.+)/i)
-    const direct = sentence.match(/^(?:(?:please|also)\s+)?(?:build|create|design|develop|produce|add|include|deliver|provide|(?:we|i) (?:need|want|require))\s+(.+)/i)
+    const direct = sentence.match(/^(?:(?:please|also)\s+)?(?:build|create|design|develop|produce|add|include|deliver|provide|implement|(?:we|i) (?:need|want|require))\s+(.+)/i)
     const item = clean((list ?? direct)?.[1] ?? '')
     if (item && !(/\b(?:maybe|modern|simple|quickly|asap|soon|something|premium|clean|nice|professional|user-friendly)\b/i.test(item)) && !confirmed.some(entry => entry.quote && sentence.includes(entry.quote)) && !/\b(?:budget|deadline|launch date)\b/i.test(item)) {
       add('Deliverable', item)
@@ -46,13 +52,17 @@ export function analyze(text: string) {
     }
   }
   const project = find(/\b(website|web app|mobile app|landing page|logo|brochure|presentation|dashboard)\s+for\s+([^\n.!?,;]+?)(?=\s+(?:with|that|which|by|and we|using)\b|[.!?,;]|$)/i)
-  const content = find(/\b(?:we(?:['’]ll| will)|(?:the )?client will|I(?:['’]ll| will)|you(?:['’]ll| will))\s+(?:send|supply|provide|write|share)\b[^.!?;\n]*/i)
-  if (content) {
-    const supplied = content[0]
+  const owner = /\b(?:we|i|you|(?:the )?(?:client|designer|developer|vendor|marketing team|project manager|agency)|[A-Z][\w'-]+)(?:['’]ll| will| is responsible for)\s+(?:send|supply|provide|write|share|deliver|handle|manage|review|maintain|own|prepare|create)\b.+/i
+  const responsibilities = explicit.flatMap(s => {
+    const match = s.match(owner)?.[0]
+    return match ? [{ quote: clean(match), content: /\b(?:copy|content|photos?|images?|assets?|text|video|brand files|logos?)\b/i.test(match) }] : []
+  })
+  for (const { quote: supplied, content } of responsibilities) {
     const highlight = supplied.replace(/^.*?\b(?:send|supply|provide|write|share)\s+(?:the\s+)?/i, '')
-    add('Client content', `${supplied}${text.includes(`${supplied}.`) ? '.' : ''}`, highlight)
-    details.push({ label: 'Content', note: `${supplied.replace(/^We(?:['’]ll| will)\s+(send|supply|provide|share)\s+(?:the\s+)?/i, 'The client will $1 ')}.` })
-  } else {
+    add(content ? 'Client content' : 'Responsibility', `${supplied}${text.includes(`${supplied}.`) ? '.' : ''}`, highlight)
+    details.push({ label: content ? 'Content' : 'Responsibility', note: `${supplied.replace(/^We(?:['’]ll| will)\s+(send|supply|provide|share)\s+(?:the\s+)?/i, 'The client will $1 ')}.` })
+  }
+  if (!responsibilities.some(r => r.content) && /\b(?:website|content|assets|photos|copy|logo|brochure|design)\b/i.test(text)) {
     open(missing, 45, 'Content', 'No content owner or handoff specified.', 'Who will provide the content and assets, and when will they be ready?')
   }
   const budget = find(/\b(?:budget|spending limit|cost cap)\b\s*(?:is\s*|of\s*|:\s*)?(?:up to\s*|under\s*|around\s*|about\s*|roughly\s*|max(?:imum)?\s*)?((?:[$€£]\s*\d[\d,]*(?:\.\d+)?(?:\s?[kK]\b)?|\d[\d,]*(?:\.\d+)?\s*(?:USD|EUR|GBP|dollars|euros|pounds)\b)(?:\s*(?:–|—|to|-)\s*[$€£]?\s*\d[\d,.]*(?:\s?[kK]\b)?)?)/i)
@@ -62,17 +72,29 @@ export function analyze(text: string) {
   } else open(missing, 40, 'Budget', 'No budget amount specified.', 'What budget or spending limit should the work stay within?')
 
   const date = String.raw`(?:\d{4}-\d{2}-\d{2}|\d{1,2}\/\d{1,2}(?:\/\d{2,4})?|(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\s+\d{1,2}(?:st|nd|rd|th)?(?:,?\s+\d{4})?)`
-  const launch = find(new RegExp(String.raw`\b(?:launch(?: date)?|go live|deadline|due(?: date)?|deliver(?:y)?)\b\s*(?:is\s*|:\s*|(?:by|on|for)\s+)?(${date})`, 'i'))
+  const launchPattern = new RegExp(String.raw`\b(?:launch(?: date)?|go live|deadline|due(?: date)?|deliver(?:y)?(?:\s+it)?)\b\s*(?:is\s*|:\s*)?(?:(?:by|on|for)\s+)?(${date})`, 'i')
+  const dates = explicit.flatMap(s => {
+    const match = s.match(launchPattern)
+    return match ? [match] : []
+  })
+  const launch = dates[0]
   const vagueDate = text.match(/\b(?:ASAP|as soon as possible|quickly|soon|next week|next month|tomorrow|today|this weekend|end of (?:the )?(?:week|month)|urgent(?:ly)?)\b/i)
-  if (launch) {
+  if (new Set(dates.map(match => match[1].toLowerCase())).size > 1) {
+    const conflict = `The request gives more than one date. Which date is the actual deadline: ${[...new Set(dates.map(match => match[1]))].join(' or ')}?`
+    for (const [index, match] of dates.entries()) {
+      open(unclear, 9, 'Conflicting deadline', 'may conflict with another date in the request.', conflict, match[0], 'Deadline')
+      if (index >= 4) break
+    }
+  } else if (launch) {
     add('Launch date', launch[0])
     details.push({ label: 'Launch date', note: launch[1] })
   } else if (vagueDate) {
     open(unclear, 10, 'Launch date', 'doesn’t specify a date.', /\bwebsite\b/i.test(text) ? 'What date do you need the website to go live?' : 'What date do you need the project completed?', vagueDate[0])
   } else open(missing, 10, 'Deadline', 'No delivery date specified.', 'What date should the project be delivered?')
 
-  const style = text.match(/\b(?:modern|simple|clean|minimal(?:ist)?|premium|nice|sleek|professional|user-friendly)\b/i)
-  if (style) open(unclear, 30, 'Visual style', 'needs a design reference.', `Can you share sites that match the “${style[0]}” look you have in mind?`, style[0])
+  const styles = [...new Map(Array.from(text.matchAll(vagueStyle), match => [match[0].toLowerCase(), match[0]])).values()]
+  const styleExamples = styles.map(s => `“${s}”`).join(', ')
+  for (const style of styles) open(unclear, 30, 'Visual style', 'needs a design reference.', `Can you share examples that show what ${styleExamples} means for this project?`, style)
   const form = deliverables.find(s => /\bform\b/i.test(s))
   if (form) {
     const fields = find(/\b(?:form fields|fields|collect|ask for)\s*(?:are|include|:)?\s+[^.!?;\n]+/i)
@@ -86,14 +108,22 @@ export function analyze(text: string) {
   if (approval) { add('Approver', approval[0]); details.push({ label: 'Approver', note: approval[0] }) }
   if (criteria) { add('Acceptance criteria', criteria[0]); details.push({ label: 'Acceptance criteria', note: criteria[0] }) }
   if (!approval || !criteria) open(missing, 50, 'Sign-off', !approval && !criteria ? 'No approver or acceptance criteria given.' : !approval ? 'No final approver specified.' : 'No acceptance criteria specified.', !approval && !criteria ? `Who gives final approval, and what will they check${/\bwebsite\b/i.test(text) ? ' before launch' : ''}?` : !approval ? 'Who gives final approval?' : 'What criteria will be used for final approval?', undefined, !approval && !criteria ? 'Final approver and criteria' : !approval ? 'Final approver' : 'Acceptance criteria')
-  const tentative = sentences.find(s => /\b(?:maybe|possibly|might|optional|if possible|not sure|nice to have)\b/i.test(s))
-  if (tentative) open(unclear, 24, 'Optional scope', 'sounds tentative rather than committed.', 'Which optional items should be included in the agreed scope?', tentative)
+  for (const tentative of sentences.filter(s => tentativeTerms.test(s) || (s.endsWith('?') && /\b(?:add|include|build|need|should we)\b/i.test(s))).slice(0, 8)) {
+    open(unclear, 24, 'Optional scope', 'sounds tentative rather than committed.', 'Which optional items should be included in the agreed scope?', tentative)
+  }
   if (!deliverables.length) open(missing, 5, 'Deliverables', 'No specific deliverables could be confirmed.', 'What specific pages, features, or outputs should be included?')
-  const constraints = explicit.filter(s => /\b(?:must use|must be|has to|platform is|format is|accessible to|compliant with)\b/i.test(s)).slice(0, 5)
+  const constraints = explicit.filter(s => /\b(?:must use|must be|must work|must support|has to|platform is|format is|accessible to|compliant with|limit(?:ed)? to|maximum of|at most|keep (?:the )?existing)\b/i.test(s))
+    .filter(s => !Array.from(s.matchAll(vagueStyle)).length)
   for (const s of constraints) {
     if (!confirmed.some(f => f.quote && s.includes(f.quote))) { add('Constraint', s); details.push({ label: 'Constraint', note: s }) }
   }
+  for (const s of sentences.filter(s => !isTentative(s) && /\b(?:exclude|omit|skip|(?:must not|do not|don['’]t)\s+(?:include|use|add|support|need)|without|out of scope|(?:^|\s)no\s+(?:checkout|shopping cart|logins?|payments?|user accounts?|forms?|newsletter|blog)|not required)\b/i.test(s))) {
+    add('Exclusion', s)
+    details.push({ label: 'Out of scope', note: s })
+  }
   const unresolved = [...unclear, ...missing].sort((a, b) => a.priority - b.priority)
+  const questions = [...new Set(unresolved.map(item => item.question))].slice(0, 6)
+  const pending = [...new Set(unresolved.map(item => item.pending))]
   const isExample = text === example
   const draft: Draft = {
     title: project ? `${project[2]} ${project[1]}` : 'Project brief',
@@ -101,5 +131,5 @@ export function analyze(text: string) {
     deliverables: [...new Set(deliverables)],
     details,
   }
-  return { confirmed, unclear, missing, unresolved, draft }
+  return { confirmed, unclear, missing, questions, pending, draft }
 }
