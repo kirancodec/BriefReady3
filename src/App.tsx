@@ -2,7 +2,7 @@ import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react'
 import { auditRequest, bookingExample, example, type Draft } from './brief'
 
 const paths = {
-  logo: 'M7 3h7l4 4v13H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm7 0v5h5m-10 5 2 2 4-4',
+  logo: 'M4 21C6 15 11 11 16 8M6 17C2 7 12 6 21 3C20 13 17 20 6 17Z',
   copy: 'M9 9h11v11H9zM5 15H4V4h11v1', spark: 'M12 2l2.3 7.7L22 12l-7.7 2.3L12 22l-2.3-7.7L2 12l7.7-2.3L12 2Z',
   source: 'M4 4h16v12H9l-5 4V4Zm4 5h8m-8 3h5', down: 'm6 9 6 6 6-6', edit: 'm15 5 4 4M5 19l4-1L20 7l-4-4L5 14l-1 6Z',
   audit: 'M4 19h16M6 15v-4m6 4V5m6 10v-6', brief: 'M6 3h9l4 4v14H6V3Zm9 0v5h4M9 12h7m-7 4h7',
@@ -16,9 +16,9 @@ function Icon({ name, className = 'size-[18px]' }: { name: IconName; className?:
 }
 
 const secondary = 'inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-lg border border-control bg-panel px-3.5 text-sm font-semibold text-ink hover:bg-surface-hover disabled:cursor-not-allowed disabled:opacity-50'
-const primary = 'inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-lg bg-brand px-4 text-sm font-bold text-white shadow-[0_2px_8px_#4f46e526] hover:bg-brand-hover disabled:cursor-wait disabled:opacity-70'
+const primary = 'inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-lg bg-brand px-4 text-sm font-bold text-white shadow-sm hover:bg-brand-hover disabled:cursor-wait disabled:opacity-70'
 const field = 'w-full rounded-lg border border-control bg-surface px-3.5 py-3 text-sm text-ink placeholder:text-muted'
-const panels = 'min-w-0 rounded-xl border border-line bg-panel shadow-[0_4px_16px_#182b570a]'
+const panels = 'min-w-0 rounded-xl border border-line bg-panel shadow-[0_4px_18px_#33462908]'
 const tabs = [
   ['Audit', 'audit'], ['Editable Brief', 'brief'], ['Checklist', 'list'], ['Client Questions', 'question'],
 ] as const
@@ -34,7 +34,7 @@ function Notice({ icon, title, children, action, tone = 'neutral' }: {
   icon: IconName; title: string; children: ReactNode; action?: ReactNode
   tone?: 'neutral' | 'error' | 'success'
 }) {
-  const tint = tone === 'success' ? 'bg-confirmed-bg text-confirmed' : tone === 'error' ? 'bg-missing-bg text-missing' : 'bg-indigo-wash text-indigo-text'
+  const tint = tone === 'success' ? 'bg-confirmed-bg text-confirmed' : tone === 'error' ? 'bg-missing-bg text-missing' : 'bg-leaf-wash text-leaf-text'
   return <div className="flex flex-col items-center rounded-lg border border-dashed border-line bg-surface px-5 py-9 text-center">
     <span className={`mb-4 grid size-12 place-items-center rounded-xl ${tint}`}><Icon name={icon} className="size-6" /></span>
     <h3 className="font-semibold">{title}</h3>
@@ -45,7 +45,7 @@ function Notice({ icon, title, children, action, tone = 'neutral' }: {
 
 function AuditLoading() {
   return <div role="status" className="space-y-4">
-    <div className="flex items-center gap-3 rounded-lg bg-indigo-wash p-4 text-sm font-semibold text-indigo-text">
+    <div className="flex items-center gap-3 rounded-lg bg-leaf-wash p-4 text-sm font-semibold text-leaf-text">
       <span className="size-5 rounded-full border-2 border-brand border-t-transparent motion-safe:animate-spin" />
       Checking requirements and source quotes…
     </div>
@@ -85,7 +85,7 @@ function Audit({ result }: { result: Result }) {
       </h3>
       {result[key].length ? <ul className="divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface">
         {result[key].map((item, index) => <li key={`${item.label}-${index}`} className="flex items-start gap-3 px-3.5 py-3">
-          <span className={`mt-0.5 grid size-6 shrink-0 place-items-center rounded-md ${icon}`}><Icon name={key} className="size-4" /></span>
+          <span className={`mt-0.5 grid size-6 shrink-0 place-items-center rounded-full ${icon}`}><Icon name={key} className="size-4" /></span>
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
               <p className="text-sm leading-5 font-semibold wrap-anywhere">{item.label}{key === 'unclear' && item.quote && item.quote.length <= 18 && <span className="ml-2 text-unclear">“{item.quote}”</span>}</p>
@@ -192,7 +192,7 @@ export default function Workspace() {
     <header className="border-b border-line bg-panel">
       <nav aria-label="Workspace navigation" className="mx-auto grid min-h-[76px] w-full max-w-[1600px] grid-cols-1 items-center gap-x-4 gap-y-3 px-4 py-3 sm:grid-cols-[auto_1fr] sm:px-7 lg:grid-cols-[1fr_auto_1fr] lg:px-10">
         <div className="flex items-center gap-2.5 font-bold tracking-[-.035em]">
-          <span className="grid size-9 place-items-center rounded-lg border border-indigo-line bg-indigo-wash text-indigo-text"><Icon name="logo" className="size-5" /></span><span className="text-[21px]">Brief<span className="text-indigo-text">Ready</span></span>
+          <span className="grid size-9 place-items-center rounded-full bg-brand text-white"><Icon name="logo" className="size-5" /></span><span className="font-display text-[27px] font-normal tracking-[-.045em]">Brief<span className="text-brand italic">Ready</span></span>
         </div>
         <div className="flex w-fit max-w-full flex-wrap items-center gap-x-3 gap-y-2 rounded-full border border-line bg-canvas px-3.5 py-2 sm:justify-self-end lg:justify-self-center" title="An estimate based on the balance of confirmed, unclear, and missing findings.">
           <span className="text-sm font-medium text-muted">Readiness Score: <strong className="ml-0.5 text-ink">{ready ? `${readiness}%` : '—'}</strong></span>
@@ -205,11 +205,12 @@ export default function Workspace() {
       </nav>
     </header>
 
-    <main className="mx-auto max-w-[1600px] px-4 pt-7 pb-6 sm:px-7 lg:px-10">
-      <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
+    <main className="mx-auto max-w-[1600px] px-4 pb-6 sm:px-7 lg:px-10">
+      <div className="relative -mx-4 flex flex-wrap items-end justify-between gap-3 overflow-hidden px-4 pt-7 pb-6 sm:-mx-7 sm:px-7 lg:-mx-10 lg:px-10">
+        <img src="/olive.webp" alt="" width="1500" height="500" className="pointer-events-none absolute -top-2 -right-3 w-[33%] -rotate-10 mix-blend-multiply sm:-top-4 sm:w-[42%] lg:-top-7 lg:w-[min(47%,570px)]" />
         <div>
-          <p className="mb-2 text-xs font-bold tracking-[.16em] text-indigo-text uppercase">Project workspace</p>
-          <h1 className="text-[29px] leading-tight font-bold tracking-[-.045em] sm:text-[34px]">Request to brief</h1>
+          <p className="mb-2 flex items-center gap-3 text-xs font-semibold tracking-[.16em] text-brand uppercase before:h-px before:w-7 before:bg-brand">Project workspace</p>
+          <h1 className="font-display text-[38px] leading-[1.05] tracking-[-.04em] sm:text-[50px]">Request to <em className="text-brand">brief</em></h1>
           <p className="mt-2 text-sm leading-6 text-muted">Turn a client message into a clear, quote-backed project brief.</p>
         </div>
         <p className="inline-flex items-center gap-2 text-sm text-muted"><Icon name="lock" className="size-4" />Processed in this browser</p>
@@ -219,8 +220,8 @@ export default function Workspace() {
         <section aria-labelledby="source-title" className={`${panels} flex flex-col`}>
           <div className="flex flex-wrap items-start justify-between gap-3 border-b border-line p-4 sm:px-5 sm:py-[17px]">
             <div className="flex min-w-0 items-start gap-3">
-              <span className="grid size-10 shrink-0 place-items-center rounded-lg border border-line bg-surface text-indigo-text"><Icon name="source" className="size-5" /></span>
-              <div><h2 id="source-title" className="text-base leading-6 font-bold">Original Client Request</h2><p className="text-sm text-muted">The source for every finding.</p></div>
+              <span className="grid size-10 shrink-0 place-items-center rounded-full bg-leaf-wash text-leaf-text"><Icon name="source" className="size-5" /></span>
+              <div><h2 id="source-title" className="font-display text-[22px] leading-6 tracking-[-.025em]">Original Client Request</h2><p className="text-sm text-muted">The source for every finding.</p></div>
             </div>
             <div className="relative">
               <select aria-label="Load Example" value="" disabled={busy} onChange={event => run(event.target.value)} className={`${secondary} appearance-none pr-9`}>
@@ -236,7 +237,7 @@ export default function Workspace() {
                 <span className="flex items-center gap-2 text-xs font-bold tracking-[.11em] text-muted uppercase"><Icon name="brief" className="size-4" />Client message</span>
                 <div className="flex items-center gap-4 text-sm font-semibold">
                   {input && <button disabled={busy} className="min-h-11 cursor-pointer text-muted hover:text-missing" onClick={() => { changeInput(''); sourceInput.current?.focus() }}>Clear</button>}
-                  <button disabled={busy} className="inline-flex min-h-11 cursor-pointer items-center gap-2 text-indigo-text hover:underline" onClick={() => { if (editingSource) { setInput(source); setError(''); setFailed(false) }; setEditingSource(!editingSource) }}><Icon name="edit" className="size-4" />{editingSource ? 'Cancel' : 'Edit request'}</button>
+                  <button disabled={busy} className="inline-flex min-h-11 cursor-pointer items-center gap-2 text-leaf-text hover:underline" onClick={() => { if (editingSource) { setInput(source); setError(''); setFailed(false) }; setEditingSource(!editingSource) }}><Icon name="edit" className="size-4" />{editingSource ? 'Cancel' : 'Edit request'}</button>
                 </div>
               </div>
               {editingSource || busy ? <textarea ref={sourceInput} readOnly={busy} aria-label="Client request text" aria-invalid={!!validation} aria-describedby={validation ? 'request-error request-count' : 'request-count'} value={input} onChange={e => changeInput(e.target.value)} className="block min-h-[237px] w-full resize-y px-4 py-5 text-base leading-[1.95] placeholder:text-muted focus-visible:-outline-offset-2 sm:px-5" placeholder="Paste a client email, conversation, or project request here…" />
@@ -247,7 +248,7 @@ export default function Workspace() {
             {editingSource ? <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
               <p className="text-sm text-muted">{excess >= -250 && excess < 0 ? `${-excess} characters remaining` : 'Include scope, dates and budget if known.'}</p>
               <button disabled={busy} className={primary} onClick={() => run(input)}><Icon name="spark" />{busy ? 'Analyzing…' : 'Analyze Request'}</button>
-            </div> : <div className="mt-5 rounded-lg border border-line bg-canvas/50 px-4 py-4">
+            </div> : <div className="mt-5 rounded-lg border border-line bg-[#f3f6ee] px-4 py-4">
               <p className="mb-3 text-sm font-semibold">Source highlights</p>
               <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm text-muted">
                 <span className="flex items-center gap-2"><span className="size-2 rounded-full bg-confirmed" />Explicit requirement</span>
@@ -260,8 +261,8 @@ export default function Workspace() {
 
         <section aria-labelledby="audit-title" className={`${panels} flex flex-col`}>
           <div className="flex items-start gap-3 px-4 pt-[17px] sm:px-5">
-            <span className="grid size-10 shrink-0 place-items-center rounded-lg border border-line bg-surface text-indigo-text"><Icon name="audit" className="size-5" /></span>
-            <div><h2 id="audit-title" className="text-base leading-6 font-bold">Structured Brief Audit</h2><p className="text-sm text-muted">Review what’s ready and what needs an answer.</p></div>
+            <span className="grid size-10 shrink-0 place-items-center rounded-full bg-leaf-wash text-leaf-text"><Icon name="audit" className="size-5" /></span>
+            <div><h2 id="audit-title" className="font-display text-[22px] leading-6 tracking-[-.025em]">Structured Brief Audit</h2><p className="text-sm text-muted">Review what’s ready and what needs an answer.</p></div>
           </div>
           {!ready ? <div className="flex-1 p-5">
             {busy ? <AuditLoading /> : failed ?
@@ -270,7 +271,7 @@ export default function Workspace() {
               : validation ? <Notice icon="edit" title={excess > 0 ? 'Request is too long' : 'Check your request'} tone="error" action={<button className={secondary} onClick={() => sourceInput.current?.focus()}>Return to editor</button>}>{excess > 0 ? 'Keep the project requirements and remove unrelated conversation to fit the 5,000-character limit.' : 'Include a written description of what the client wants to build.'}</Notice>
               : <Notice icon="audit" title="Request changed">Analyze the updated message to refresh the score, brief and checklist. Cancel to go back to the previous audit.</Notice>}
           </div> : <>
-          <div role="tablist" aria-label="Brief views" className="mx-4 mt-4 grid grid-cols-2 gap-1 rounded-lg border border-line bg-canvas p-1 sm:mx-5 sm:grid-cols-[.8fr_1.15fr_.9fr_1.15fr]">
+          <div role="tablist" aria-label="Brief views" className="mx-4 mt-4 grid grid-cols-2 gap-1 rounded-lg border border-line bg-[#f0f3eb] p-1 sm:mx-5 sm:grid-cols-[.8fr_1.15fr_.9fr_1.15fr]">
             {tabs.map(([label, icon], index) => <button key={label} type="button" ref={node => { tabRefs.current[index] = node }} role="tab" aria-selected={tab === index} aria-controls="brief-view" id={`view-${index}`} tabIndex={tab === index ? 0 : -1}
               onClick={() => setTab(index)} onKeyDown={event => {
                 const next = event.key === 'ArrowRight' ? (index + 1) % tabs.length : event.key === 'ArrowLeft' ? (index + tabs.length - 1) % tabs.length : event.key === 'Home' ? 0 : event.key === 'End' ? tabs.length - 1 : -1
@@ -295,7 +296,7 @@ export default function Workspace() {
               {completed === draft.deliverables.length && <p role="status" className="mt-3 flex items-center gap-2 rounded-lg bg-confirmed-bg p-3 text-sm font-semibold text-confirmed"><Icon name="confirmed" />All confirmed deliverables complete</p>}
             </section> : <Notice icon="list" title="No deliverables to check off" action={<button className={secondary} onClick={() => { setTab(3); tabRefs.current[3]?.focus() }}>View client questions</button>}>Ask the client to name the specific outputs they need, then update the request.</Notice>)}
             {tab === 3 && (result.questions.length ? <section className="rounded-lg border border-line bg-surface p-4"><h3 className="text-sm font-semibold">Prioritized follow-up questions</h3><p className="mt-1 text-sm text-muted">Start with the decisions that most affect the brief.</p>
-              <ol className="mt-3 divide-y divide-line">{result.questions.map((item, i) => <li key={item} className="flex gap-3 py-3 text-sm leading-6 wrap-anywhere"><span aria-hidden="true" className="grid size-6 shrink-0 place-items-center rounded-full bg-panel text-xs font-semibold text-indigo-text">{i + 1}</span>{item}</li>)}</ol>
+              <ol className="mt-3 divide-y divide-line">{result.questions.map((item, i) => <li key={item} className="flex gap-3 py-3 text-sm leading-6 wrap-anywhere"><span aria-hidden="true" className="grid size-6 shrink-0 place-items-center rounded-full bg-panel text-xs font-semibold text-leaf-text">{i + 1}</span>{item}</li>)}</ol>
             </section> : <Notice icon="confirmed" tone="success" title="No open questions found" action={<button className={secondary} onClick={() => { setTab(1); tabRefs.current[1]?.focus() }}>Review brief</button>}>Compare the draft with the original request before sharing it with your client.</Notice>)}
           </div>
           <div className="sticky bottom-0 flex flex-wrap items-center justify-between gap-3 rounded-b-xl border-t border-line bg-panel px-4 py-2.5 sm:px-5">
